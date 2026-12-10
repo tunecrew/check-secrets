@@ -89,12 +89,24 @@ matching_lines() {
 # Known credential formats. Only formats with a fixed, distinctive prefix are
 # matched, so ordinary prose, code, and documentation placeholders
 # (sk_live_...) never trip them.
-credential_pattern='AKIA[0-9A-Z]{16}|ASIA[0-9A-Z]{16}'
+#
+# Three formats, AWS's AKIA and ASIA key IDs and Google's AIza API keys, are
+# spelled wholly in letters and digits, so a run of base64 can spell them: a
+# package lockfile's integrity checksum (sha512- and base64) is public, never a
+# credential, and one holding AIza and 35 more characters blocked commits. These
+# three must follow the start of the line or a character base64 and base64url
+# never use, so they can never match inside such a token. _ and - are in the
+# class for base64url and for the "-" of the sha512- prefix; + and / for
+# standard base64. The tab between a line's label and its content counts as a
+# boundary, so a key at the start of a line is still caught. Every other format
+# needs a _, -, or space after its prefix, which standard base64 lacks.
+boundary='(^|[^0-9A-Za-z+/_-])'
+credential_pattern="${boundary}(AKIA|ASIA)[0-9A-Z]{16}"
 credential_pattern="$credential_pattern|gh[pousr]_[0-9A-Za-z]{36}|github_pat_[0-9A-Za-z_]{22,}"
 credential_pattern="$credential_pattern|glpat-[0-9A-Za-z_-]{20}"
 credential_pattern="$credential_pattern|(sk|rk)_(live|test)_[0-9A-Za-z]{24,}|whsec_[0-9A-Za-z]{32,}"
 credential_pattern="$credential_pattern|sk-ant-[0-9A-Za-z_-]{20,}|sk-proj-[0-9A-Za-z_-]{20,}"
-credential_pattern="$credential_pattern|xox[abprs]-[0-9A-Za-z-]{10,}|AIza[0-9A-Za-z_-]{35}"
+credential_pattern="$credential_pattern|xox[abprs]-[0-9A-Za-z-]{10,}|${boundary}AIza[0-9A-Za-z_-]{35}"
 credential_pattern="$credential_pattern|-----BEGIN [A-Z ]*PRIVATE KEY-----"
 
 # Label each added line of diff file $1 with its commit (range mode), path, and
